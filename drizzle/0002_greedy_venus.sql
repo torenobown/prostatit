@@ -1,0 +1,1 @@
+ALTER TABLE "profile_catalog" ADD COLUMN "payload_active" boolean DEFAULT false NOT NULL;

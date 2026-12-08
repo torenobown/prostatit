@@ -1,0 +1,138 @@
+x-database-url: &database-url
+  postgresql://catalog:${POSTGRES_PASSWORD:?Run npm run env:init}@postgres:5432/catalog
+x-cms-environment: &cms-environment
+  CMS_DATABASE_URL: ${CMS_DATABASE_URL:-postgresql://catalog:${POSTGRES_PASSWORD:?Run npm run env:init}@postgres:5432/catalog_cms}
+  PAYLOAD_SECRET: ${PAYLOAD_SECRET:?Run npm run cms:env}
+  SITE_URL: ${SITE_URL:-http://localhost:8080}
+  MEDIA_BUCKET: ${MEDIA_BUCKET:-catalog-media}
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_PATH_STYLE: ${S3_PATH_STYLE:-true}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+
+services:
+  app:
+    build:
+      context: .
+      target: app
+      args:
+        SITE_URL: ${SITE_URL:-http://localhost:8080}
+    environment:
+      <<: *cms-environment
+      DATABASE_URL: *database-url
+      MEILI_HOST: http://meilisearch:7700
+      MEILI_SEARCH_KEY: ${MEILI_SEARCH_KEY:?Run npm run env:init}
+      IMGPROXY_KEY: ${IMGPROXY_KEY:?Run npm run env:init}
+      IMGPROXY_SALT: ${IMGPROXY_SALT:?Run npm run env:init}
+    volumes:
+      - payload-media:/app/payload-media
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  bootstrap:
+    build:
+      context: .
+      target: operations
+    environment:
+      <<: *cms-environment
+      DATABASE_URL: *database-url
+      CMS_OWNER_EMAIL: ${CMS_OWNER_EMAIL:-}
+      CMS_OWNER_PASSWORD: ${CMS_OWNER_PASSWORD:-}
+      MEILI_HOST: http://meilisearch:7700
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?Run npm run env:init}
+      MEILI_SEARCH_KEY_UID: ${MEILI_SEARCH_KEY_UID:?Run npm run env:init}
+    volumes:
+      - payload-media:/app/payload-media
+    depends_on:
+      postgres:
+        condition: service_healthy
+      meilisearch:
+        condition: service_started
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: catalog
+      POSTGRES_USER: catalog
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run npm run env:init}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "catalog", "-d", "catalog"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.59.0
+    environment:
+      MEILI_ENV: production
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_MASTER_KEY: ${MEILI_MASTER_KEY:?Run npm run env:init}
+    volumes:
+      - meili-data:/meili_data
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Run npm run env:init}
+    command: ["sh", "-ec", 'exec redis-server --appendonly yes --requirepass "$${REDISCLI_AUTH}"']
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  imgproxy:
+    image: ghcr.io/imgproxy/imgproxy:v4.0.24
+    environment:
+      IMGPROXY_BIND: ":8080"
+      IMGPROXY_USE_S3: "true"
+      IMGPROXY_ALLOWED_SOURCES: s3://${MEDIA_BUCKET:-catalog-media}/
+      IMGPROXY_S3_ALLOWED_BUCKETS: ${MEDIA_BUCKET:-catalog-media}
+      IMGPROXY_S3_ENDPOINT: ${S3_ENDPOINT:-}
+      IMGPROXY_S3_ENDPOINT_USE_PATH_STYLE: ${S3_PATH_STYLE:-true}
+      IMGPROXY_S3_REGION: ${S3_REGION:-us-east-1}
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      IMGPROXY_KEY: ${IMGPROXY_KEY:?Run npm run env:init}
+      IMGPROXY_SALT: ${IMGPROXY_SALT:?Run npm run env:init}
+      IMGPROXY_STRIP_METADATA: "true"
+    healthcheck:
+      test: ["CMD", "imgproxy", "health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8080}:8080"
+    volumes:
+      - ./infra/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      app:
+        condition: service_healthy
+      imgproxy:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  payload-media:
+  postgres-data:
+  meili-data:
+  redis-data:

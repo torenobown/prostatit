@@ -1,0 +1,61 @@
+{
+  "name": "media-catalog",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.23.5 || ^24.22.3 || >=26.13.1"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "env:init": "node scripts/init-env.mjs",
+    "cms:env": "node scripts/init-cms-env.mjs",
+    "cms:types": "payload generate:types",
+    "cms:importmap": "payload generate:importmap",
+    "cms:migrate": "payload migrate",
+    "cms:database": "tsx scripts/cms-database.ts",
+    "cms:owner": "tsx scripts/cms-owner.ts",
+    "cms:import": "tsx scripts/import-payload.ts",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=.env --import tsx scripts/migrate.ts",
+    "search:init": "node --env-file-if-exists=.env --import tsx scripts/reindex.ts --init",
+    "search:reindex": "node --env-file-if-exists=.env --import tsx scripts/reindex.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.1",
+    "@fontsource/pt-serif": "^5.3.1",
+    "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/storage-s3": "3.94.2",
+    "@payloadcms/translations": "3.94.2",
+    "drizzle-orm": "^0.45.0",
+    "graphql": "16.15.0",
+    "lucide-react": "^1.89.0",
+    "motion": "15.0.2",
+    "next": "^16.0.0",
+    "payload": "3.94.2",
+    "pg": "^8.16.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "server-only": "0.0.1",
+    "sharp": "0.35.6",
+    "yet-another-react-lightbox": "3.33.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.15.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "drizzle-kit": "^0.31.0",
+    "eslint": "^9.0.0",
+    "eslint-config-next": "^16.0.0",
+    "postcss": "^8.5.0",
+    "tailwindcss": "^4.1.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.0"
+  }
+}

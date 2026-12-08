@@ -1,0 +1,36 @@
+@import "tailwindcss" source(none);
+@source "../";
+
+@theme static {
+  --color-paper: #f6eeea;
+  --color-ink: #301f29;
+  --color-muted: #694d58;
+  --color-line: #ddc8c8;
+  --color-control: #96707d;
+  --color-moss: #7d354f;
+  --color-moss-dark: #53253c;
+  --color-moss-light: #f0dfdf;
+  --color-surface: #fff9f5;
+  --color-dusk: #311d2b;
+  --color-dusk-line: #aa7c89;
+  --font-sans: "Inter Variable", Arial, sans-serif;
+  --font-serif: "PT Serif", Georgia, serif;
+}
+
+@layer base {
+  html { color-scheme: light; }
+  body { @apply bg-paper text-ink antialiased; }
+  ::selection { @apply bg-moss text-white; }
+  a { @apply underline-offset-4; }
+  :focus-visible { @apply outline-2 outline-offset-4 outline-moss; }
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-[76rem] px-4 sm:px-7 lg:px-10; }
+  .site-header { @apply border-b border-line bg-paper; }
+  .wordmark { @apply inline-flex min-h-14 items-center text-lg font-bold tracking-tight text-moss hover:underline; }
+  .skip-link { @apply sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-10 focus:bg-white focus:px-4 focus:py-2; }
+  .control { @apply min-h-11 w-full min-w-0 rounded-md border border-control bg-white px-3 text-base text-ink; }
+  .button { @apply inline-flex min-h-11 items-center justify-center rounded-md bg-moss px-4 font-semibold text-white hover:bg-moss-dark active:bg-moss-dark; }
+  .text-link { @apply text-moss underline hover:text-moss-dark hover:decoration-2; }
+}

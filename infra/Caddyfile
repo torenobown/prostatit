@@ -1,0 +1,12 @@
+:8080 {
+	encode zstd gzip
+	header X-Content-Type-Options nosniff
+
+	handle_path /media/* {
+		reverse_proxy imgproxy:8080
+	}
+
+	handle {
+		reverse_proxy app:3000
+	}
+}
